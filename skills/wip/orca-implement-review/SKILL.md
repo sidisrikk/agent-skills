@@ -1,7 +1,7 @@
 ---
 name: orca-implement-review
-description: Coordinate an Orca implement → review → judge → fix → commit loop with external worker agents (antigravity, codex, claude) the user names. Use when the user asks to delegate a fix, a test-report bucket, or a plan to an Orca implementer and then have a different Orca agent review it.
 disable-model-invocation: true
+description: Coordinate an Orca implement → review → judge → fix → commit loop with external worker agents (antigravity, codex, claude) the user names. Use when the user asks to delegate a fix, a test-report bucket, or a plan to an Orca implementer and then have a different Orca agent review it.
 ---
 
 # Orca implement → review → fix loop
@@ -12,14 +12,14 @@ You are the **coordinator**. Workers write code; you triage, plan, judge, and co
 
 | Role         | Default                                                 | User can override with, e.g.                  |
 | ------------ | ------------------------------------------------------- | --------------------------------------------- |
-| Implementer  | `antigravity` / `gemini-4-hydrogen-high`, `--keep-open` | `claude fable`, `codex sol high`              |
-| Reviewer     | `antigravity` / `gemini-4-hydrogen-xhigh`, new worker   | `codex sol`, `agy argon high`, `claude fable` |
-| Review skill | `ponytail-review`                                       | any review skill or checklist the user names  |
+| Implementer  | `antigravity` / `gemini-helium-high`, `--keep-open`     | `claude fable`, `codex sol high`              |
+| Reviewer     | `codex` / `gpt-6.2-sol`, `--effort medium`, new worker  | `agy argon high`, `claude fable`              |
+| Review skill | none: the reviewer picks its own review method          | any review skill or checklist the user names  |
 
 Map a spoken name to flags by looking it up; the catalog changes, so never guess a slug:
 
 - `antigravity`: `agy models`. The effort lives **in the slug** (`gemini-4-argon-high`); pass `--model` only, no `--effort`.
-- `codex`, `claude`: `~/.config/orca/agent-model-catalog.json`. Pass `--model <id> --effort <level>` (`codex sol` → newest `gpt-*-sol` id; `claude fable` → newest `claude-fable-*` id).
+- `codex`, `claude`: the agent's own model list (its `/model` picker). Pass `--model <id> --effort <level>` (`codex sol` → newest `gpt-*-sol` id; `claude fable` → newest `claude-fable-*` id). When no list is reachable, ask the user for the id.
 
 The reviewer is always a **fresh** worker, never the implementer.
 
@@ -49,13 +49,15 @@ Record `dispatchId`, `runId`, and `git rev-parse HEAD` (the review's `<base sha>
 
 ### 4. Review
 
-Fill [`templates/review-spec.md`](templates/review-spec.md) and start the reviewer in the same run:
+Fill [`templates/review-spec.md`](templates/review-spec.md) (including `<scratchpad>/review-findings.md`) and start the reviewer in the same run:
 
 ```bash
 $ORCA orchestration worker-start --spec-file <scratchpad>/review-spec.md \
   --worktree current --agent <agent> --model <id> [--effort <level>] \
   --run <runId> --task-title "<topic>: review" --display-name review-<model> --json
 ```
+
+Read findings from `<scratchpad>/review-findings.md` (or `worker_done`), not by scraping an alternate-screen TUI (`terminal read --screen` truncates scrollback above the visible viewport).
 
 ### 5. Judge the findings
 

@@ -3,9 +3,9 @@
 The coordinator may commit during your review. Compare against `<base sha>`, never `HEAD`:
 read old code with `git show <base sha>:<path>`.
 
-Review method: <review skill>. If it is `ponytail-review`, read
-`/home/wasuthep/.claude/plugins/cache/ponytail/ponytail/<version>/skills/ponytail-review/SKILL.md`
-(or invoke the skill directly if your agent has it) and follow its method and output format.
+Review method: <review skill, or "your choice">. If a skill is named, invoke it by name and follow
+its method and output format; if your agent has no skill by that name, say so in worker_done. If no
+skill is named, choose the review method or skill that best fits this diff and name it in worker_done.
 Also apply every rule in CODING_STANDARDS.md and AGENTS.md.
 You may use your own subagents if the review method calls for them.
 
@@ -22,8 +22,8 @@ Plan: <plan file path>. Run `git status` and `git diff <base sha>`, and read the
 
 ## Rules
 
-Read-only: leave every file, the index, and the history untouched. Run only non-destructive checks (the plan's verification list); the destructive lanes in AGENTS.md are off limits.
+Read-only on the repository: leave every repo file, the index, and the history untouched (write only `<scratchpad>/review-findings.md` outside the repo). Run only non-destructive checks (the plan's verification list); the destructive lanes in AGENTS.md are off limits.
 
-## Deliverable (in worker_done)
+## Deliverable (file + worker_done)
 
-Ranked findings: severity, file:line, the defect in one sentence, a concrete failure scenario, a suggested fix. Write "no findings" if none survive your own verification. Completing the review is success; findings do not mean the task failed.
+Write the full ranked findings to `<scratchpad>/review-findings.md`, then send the same findings (or summary + file path) in `worker_done`: severity, file:line, the defect in one sentence, a concrete failure scenario, a suggested fix. Write "no findings" if none survive your own verification. Completing the review is success; findings do not mean the task failed.
