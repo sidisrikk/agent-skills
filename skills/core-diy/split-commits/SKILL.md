@@ -1,6 +1,6 @@
 ---
 name: split-commits
-description: Split working-tree changes or re-cut unpushed commits into checked, single-reason commits that later agents can learn from. Runs unattended and leaves an undo receipt.
+description: Split working-tree changes or re-cut unpushed commits into checked, single-reason commits that later agents can learn from. Commits only the changes the user put in scope and leaves an undo receipt.
 disable-model-invocation: true
 ---
 
@@ -8,15 +8,28 @@ disable-model-invocation: true
 
 Turn finished work into history that a later agent can read as context. A split rule groups changes into slices. Each slice becomes one commit.
 
-Run unattended: decide, act, and report each decision. Build the commits in a temporary worktree, so the user's branch, index, and files stay untouched until the finished history lands. Pushing stays with the user.
+Run unattended inside the [scope](#scope): decide, act, and report each decision. Build the commits in a temporary worktree, so the user's branch, index, and files stay untouched until the finished history lands. Pushing stays with the user.
 
-Arguments, all optional: a split rule, a scope, `preview`, or `redo`. For `redo`, read [Re-cut unpushed commits](REFERENCE.md#re-cut-unpushed-commits) first.
+Arguments, all optional: a split rule, a scope (paths, a description, or `all`), `preview`, or `redo`. For `redo`, read [Re-cut unpushed commits](REFERENCE.md#re-cut-unpushed-commits) first.
+
+## Scope
+
+Commit only changes the user asked for. Take the first row that applies:
+
+| Situation | Commit |
+| --- | --- |
+| The user named paths or described the changes | Those changes |
+| The user said `all` | Every change in the working tree |
+| This session made changes | This session's changes |
+| None of the above | Nothing yet: [preview](#workflow) every change and wait for the user's go |
+
+Every other change goes on the [left-out list](#left-out-list), even when it shares a file with a change in scope. When it is unclear who made a change, leave it out.
 
 ## Workflow
 
 1. **Snapshot.** Work from the repository root. Stop and report if a merge, rebase, cherry-pick, or revert is in progress. Record the branch and `HEAD` as the restore point. Copy the index (`git rev-parse --git-path index`) to a temporary file, then run `git add -A` and `git write-tree` with `GIT_INDEX_FILE` set to that copy. The resulting tree is the snapshot: every change as the files stand now, whether or not it was staged.
-2. **Plan.** Read `git diff <restore-point> <snapshot>`. Take all changes for a general split, or this session's changes at the end of a task. Pick the [split rule](#split-rules). Assign every hunk to one slice or to the [left-out list](#left-out-list), draft each message, and apply the [slice checks](#slice-checks) until every slice passes. Order contracts before callers.
-3. **Preview, only when requested.** Show the rule, messages, files per slice, and left-out list, then stop. When the user says go, start again from step 1.
+2. **Plan.** Read `git diff <restore-point> <snapshot>`. Set the [scope](#scope). Pick the [split rule](#split-rules). Assign every hunk to one slice or to the [left-out list](#left-out-list), draft each message, and apply the [slice checks](#slice-checks) until every slice passes. Order contracts before callers.
+3. **Preview, when requested or when the scope needs the user's go.** Show the rule, messages, files per slice, and left-out list, then stop. When the user says go, start again from step 1 with the previewed changes as the scope.
 4. **Build.** Create the worktree with `git worktree add --detach <temp-dir> <restore-point>`. For each slice in order:
    1. Load whole files with `git -C <temp-dir> restore --source=<snapshot> --staged --worktree -- <paths>`. This also applies deletions and both sides of a rename. For a file shared between slices, follow [Split one file](REFERENCE.md#split-one-file).
    2. Run the [slice's check](#check-each-slice), then commit in the worktree.

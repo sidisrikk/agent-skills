@@ -4,7 +4,7 @@
 
 Follow the main workflow with these differences:
 
-1. **Range.** Use the user's range. Otherwise take the commits on this branch that no remote-tracking branch contains (`git rev-list HEAD --not --remotes`). In a repository without a remote, take only this session's commits. The base is the parent of the oldest commit in the range.
+1. **Range.** The range replaces the scope table. Use the user's range. Otherwise take the commits on this branch that no remote-tracking branch contains (`git rev-list HEAD --not --remotes`). In a repository without a remote, take only this session's commits. The base is the parent of the oldest commit in the range.
 2. **Stop and report** when any of these is true:
    - The index or working tree has changes, including untracked files.
    - `git branch -r --contains <commit>` lists a branch for any commit in the range.
