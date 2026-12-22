@@ -2,7 +2,7 @@
 
 ## Re-cut unpushed commits
 
-1. **Plan from the base.** Use the parent of the oldest commit to re-cut as the base. Require a clean index and working tree, including untracked files. Stop if `git branch -r --contains <commit>` lists a remote-tracking branch for any commit in `<base>..HEAD`. Plan from the diff between the base and `HEAD`.
+1. **Plan from the base.** Use the parent of the oldest commit to re-cut as the base. Require a clean index and working tree, including untracked files. Stop if `git branch -r --contains <commit>` lists a remote-tracking branch for any commit in `<base>..HEAD`. Plan from the diff between the base and `HEAD`. Read the old commit messages and carry their reasons and trailers into the slices that inherit the changes.
 2. **Reset after saving the restore point.** Run `git reset --mixed <base>` to expose the changes as unstaged edits while keeping the working-tree files in place. Commit the slices in plan order.
 3. **Verify the final tree.** Require `git diff --quiet <restore-point> HEAD` to pass. Use the chosen base when listing the new commits in the receipt.
 
