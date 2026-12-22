@@ -2,18 +2,31 @@
 
 ## Re-cut unpushed commits
 
-1. **Plan from the base.** Use the parent of the oldest commit to re-cut as the base. Require a clean index and working tree, including untracked files. Stop if `git branch -r --contains <commit>` lists a remote-tracking branch for any commit in `<base>..HEAD`. Plan from the diff between the base and `HEAD`. Read the old commit messages and carry their reasons and trailers into the slices that inherit the changes.
-2. **Reset after saving the restore point.** Run `git reset --mixed <base>` to expose the changes as unstaged edits while keeping the working-tree files in place. Commit the slices in plan order.
-3. **Verify the final tree.** Require `git diff --quiet <restore-point> HEAD` to pass. Use the chosen base when listing the new commits in the receipt.
+Follow the main workflow with these differences:
 
-## Commit approved hunks
+1. **Range.** Use the user's range. Otherwise take the commits on this branch that no remote-tracking branch contains (`git rev-list HEAD --not --remotes`). In a repository without a remote, take only this session's commits. The base is the parent of the oldest commit in the range.
+2. **Stop and report** when any of these is true:
+   - The index or working tree has changes, including untracked files.
+   - `git branch -r --contains <commit>` lists a branch for any commit in the range.
+   - The range holds a merge commit, a commit by another author, or the root commit.
+3. **Snapshot.** The snapshot is `HEAD^{tree}`. The restore point is still the current `HEAD`.
+4. **Plan** from `git diff <base> <snapshot>`. Read the old commit messages and carry their reasons and trailers into the slices that inherit the changes.
+5. **Build** with the worktree created at the base. Compare failing checks against the base.
+6. **Verify and land** as in the main workflow. With an empty left-out list, `git diff --quiet <worktree-HEAD> <restore-point>` must pass.
 
-1. For partial files with staged edits, obtain approval to replace their staged state with the committed version.
-2. Seed a temporary index from `HEAD` with `GIT_INDEX_FILE=<temp-index> git read-tree HEAD`.
-3. In that index, stage the approved patch with `git apply --cached` and any whole files in the slice with `git add -A -- <paths>`. Verify the staged diff matches the slice exactly, then commit using the same index.
-4. Update the real index for the committed paths with `git reset HEAD -- <paths>`. The remaining hunks stay unstaged.
+## Split one file
 
-## Index recovery
+Use this when one file holds hunks for several slices.
 
-1. For a failed commit or verification, check that the branch and `HEAD` match the state reached by this run. To undo a completed run, check that the branch, final `HEAD`, and staged diff still match the receipt. If the check fails, stop and report the restore point and index backup for manual recovery.
-2. Run `git reset --soft <restore-point>` and restore the index backup at the active index path. If the original index was absent, remove the index created during the run. This restores the original tip and staged state while keeping working-tree files in place.
+1. Write the remaining changes to a patch: `git -C <temp-dir> diff HEAD <snapshot> -- <file>`. Add `-U0` when neighbouring edits share one hunk.
+2. Keep only this slice's hunks. Apply them with `git -C <temp-dir> apply --index <patch>`, adding `--unidiff-zero` for a `-U0` patch.
+3. Confirm that `git -C <temp-dir> diff --cached` shows this slice and nothing else.
+4. For the last slice that touches the file, restore the whole file from the snapshot. When some of its hunks are on the left-out list, apply a patch instead.
+
+## Undo
+
+1. Confirm that the branch and `HEAD` still match the receipt. If newer commits exist, stop and report the restore point, because undoing would drop them from the branch.
+2. Run `git reset --soft <restore-point>`.
+3. Copy the index backup over the path from `git rev-parse --git-path index`.
+
+This restores the original commits and staged state. Files in the working tree stay as they are.

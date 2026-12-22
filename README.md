@@ -26,7 +26,7 @@ Production-ready skills written for this repository.
 | [**clean-comments**](skills/core-diy/clean-comments/SKILL.md) | Sweeps a path or repository for comment sediment (plan labels, dead code, stale names/paths) and cleans them after approval. |
 | [**git-weekly-report**](skills/core-diy/git-weekly-report/SKILL.md) | Generates git-sourced team updates, sprint summaries, or commit digests filtered by author, date, and audience. |
 | [**normalize-skill**](skills/core-diy/normalize-skill/SKILL.md) | Refactors existing skills into standardized tiers (SKILL.md ≤ 100 lines + REFERENCE.md) for cross-project reuse. |
-| [**split-commits**](skills/core-diy/split-commits/SKILL.md) | Cuts working-tree changes or unpushed commits into clean commits by a single split rule with a rollback receipt. |
+| [**split-commits**](skills/core-diy/split-commits/SKILL.md) | Cuts working-tree changes or unpushed commits into checked, single-reason commits that later agents can learn from, unattended and with an undo receipt. |
 | [**worktime-by-gitlog**](skills/core-diy/worktime-by-gitlog/SKILL.md) | Estimates development time by analyzing git commit timestamps and generates an interactive HTML report with Chart.js. |
 
 ### Wip (`skills/wip/`)
